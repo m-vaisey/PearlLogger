@@ -1,0 +1,195 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Oyster Logger">
+<title>Oyster Logger</title>
+<style>
+:root{--bg:#10161c;--fg:#e8eef3;--card:#18212a;--bd:#2b3946;--ac:#2fb36b;--am:#e0a020;--rd:#d9473f;--mut:#8da0b0}
+[data-th=l]{--bg:#f3f5f7;--fg:#14202a;--card:#fff;--bd:#c9d3dc;--mut:#5b6b78}
+*{box-sizing:border-box;touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.35 system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--bd)}
+header b{flex:1;font-size:20px}
+main{padding:10px;max-width:900px;margin:auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+label{display:block;font-size:13px;color:var(--mut)}
+input,select{width:100%;height:46px;font-size:18px;padding:0 10px;margin-top:3px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+.b{min-height:52px;padding:0 16px;font-size:17px;font-weight:600;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--fg);display:inline-flex;align-items:center}
+.go{background:var(--ac);border-color:var(--ac);color:#fff}.red{background:var(--rd);border-color:var(--rd);color:#fff}
+.on{background:var(--am);color:#000}
+.pill{padding:4px 10px;border-radius:99px;font-size:14px;font-weight:600;color:#fff}.ok{background:var(--ac)}.am{background:var(--am);color:#000}.rd{background:var(--rd)}
+#warn{background:var(--rd);color:#fff;padding:8px;text-align:center;font-weight:700}
+.t{width:100%;border-collapse:collapse}.t td,.t th{padding:3px;text-align:center}.t td:first-child,.t td:nth-child(2){text-align:left;white-space:nowrap}
+.t input{height:42px;text-align:center;margin:0}
+.cell{width:100%;height:58px;font-size:22px;font-weight:700;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--fg)}
+.cell:active{background:var(--ac)}
+.lt{color:var(--ac)}.big{font-size:20px;font-weight:700}.mut,small{color:var(--mut)}
+.bar{position:sticky;top:52px;z-index:4;display:flex;gap:10px;align-items:center;background:var(--bg);padding:6px 0}
+summary{font-size:19px;font-weight:700;padding:6px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.chip{padding:8px 12px;border-radius:99px;border:1px solid var(--bd);font-weight:600}
+.chip.M,.m{border-color:var(--ac)}.chip.A,.a{border-color:var(--am)}
+.ck{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--fg)}.ck input{width:30px;height:30px;margin:0}
+.bad{border-color:var(--rd)!important;background:#4a1d1d!important}.wl{color:var(--am);font-weight:700}
+</style></head><body>
+<div id=warn hidden>Storage failed on this iPad. Export now.</div>
+<header><b>Oyster Logger</b><span id=pill class=pill></span><button id=upd class="b go" hidden data-act=reload>Update downloaded · tap to restart</button><button class=b data-act=theme>◐</button></header>
+<main id=app></main>
+<script>
+const VERSION='oyster-logger-v10',DB='oysterLogger',LS='oysterLogger.v1';
+const LISTS={ /* from the Access dropdowns */
+vessel:['Nalena Bay','Clare II','Parmelia K','Marilynne','Odin','Sophia'],
+recorder:['J. Brown','K. Hogan West','L. Rudd','M. Vaisey'],
+datatype:['Research','Industry'],
+company:['Paspaley','Clipper','Willie Creek'],
+patch:['Lacepedes','Hama Patch','Gantheaume Point','False Cape Bossut (La Grange)','Cape Bossut','Sand Point','Compass Rose','5-14 Mile','15-24 Mile','15-24 Mile Outside','25-32 Mile','35 Mile','3 Sand Hills','Mandora','Red Hill','Shoonta','Condini','Turtle Island','Charlie One'],
+hab:[['Asp','Asparagus'],['Asp-h','Asparagus heavy'],['Asp-l','Asparagus light'],['Asp-m','Asparagus medium'],['Cr-h','Coral heavy'],['Cr-l','Coral light'],['Cr-m','Coral medium'],['Gn-h','Garden heavy'],['Gn-l','Garden light'],['Gn-m','Garden med'],['Hs','Hammershell'],['Hu','Humbug'],['Mc','Magic carpet'],['Md','Mud'],['Mo','Moss'],['Oth','Other'],['Pt-h','Potato heavy'],['Pt-l','Potato light'],['Pt-m','Potato medium'],['Rb','Rubble'],['Rc','Red collar'],['Rf','Reef'],['Rr','Red rubble'],['Rz','Razorfish'],['Sc','Scallops'],['Sd','Sand'],['Sn','Stone'],['Sp','Sponge'],['Sp-h','Sponge heavy'],['Sp-l','Sponge light'],['Sp-m','Sponge medium'],['Wd','Weed'],['Wh','Whips']]};
+const rg=(a,b)=>{let r=[];for(let s=a;s<=b;s+=5)r.push(s+'-'+(s+4));return r};
+const D2C=['<40',...rg(40,225),'>229'],LFC=['<100',...rg(100,190),'>194'];
+const G=(p,l)=>[['LatD'+p,l+' lat °','num'],['LatM'+p,l+' lat min','num'],['LongD'+p,l+' long °','num'],['LongM'+p,l+' long min','num']];
+const G2=[['LatDegrees','Lat °','num'],['LatMinutes','Lat min','num'],['LongDegrees','Long °','num'],['LongMinutes','Long min','num']];
+const F={ /* keys = Access field names where known */
+d2:[['NeapDay','Neap day','num'],['InvoiceNumber','Invoice number','num'],['Recorder','Recorder','l:recorder'],['Date','Date','date'],['Vessel','Vessel','s:vessel'],['Grid','Grid','num'],['Patch','Patch','l:patch'],['MOP Only','MOP only','chk'],...G('Start','GPS start'),...G('End','GPS end'),['StartTime','Start time','time'],['EndTime','End time','time'],['Drift','Drift #','num'],['DriftSpeed','Speed (kn)','num'],['Depth','Depth (m)','num'],['Visibility','Visibility (m)','num'],['Diver','Diver'],['Company','Company','s:company'],['TotalLiviesBoard','Total livies (board)','num'],['TotalResearch','Total research (auto)','calc'],['TotalValue','Total value $ (auto: research × $2.50)','calc']],
+lf:[['NeapDay','Neap day','num'],['InvoiceNumber','Invoice number','num'],['Recorder','Recorder','l:recorder'],['Vessel','Vessel','s:vessel'],['Date','Date','date'],['Type','Type','s:datatype'],['Drift','Drift','num'],['Grids','Grid','num'],['Patch','Patch','l:patch'],...G2,['Comment','Comment']],
+sp:[['InvoiceNumber','Invoice / logbook no','num'],['Recorder','Recorder','l:recorder'],['Date','Date','date'],['Vessel','Vessel','s:vessel'],['NeapNo','Neap no','num'],['NeapDay','Neap day','num'],['DataType','Data type','s:datatype']]};
+const SPF=[['NoShellChecked','Shells checked','num'],['NoShellDiscarded','Shells discarded','num'],['NoShellKept','Livies','num'],['NoAlbinaNotMeasured','Total Albina count (all Albina)','num'],['Habitat1','Habitat 1','s:hab'],['Habitat2','Habitat 2','s:hab'],['Habitat3','Habitat 3','s:hab'],['Visibility','Vis (m)','num'],['MaxDepth','Max depth (m)','num'],['GridNo','Grid no','num'],['Patch','Patch','l:patch'],...G2,['CatchNo','Drift total catch'],['WildShellMortality','Wild shell mortality (recent)','chk'],['Comment','Comment']];
+const T={d2:'Stock Drift',lf:'Length Frequency',sp:'Spat'},CARRY=['NeapDay','NeapNo','InvoiceNumber','Type','Recorder','Vessel','Diver','Company','Grid','Grids','Patch','DataType'];
+const RANGE={LatDegrees:[14,23],LatMinutes:[0,59.99],LongDegrees:[113,127],LongMinutes:[0,59.99],GridNo:[2664,6409],Grid:[2664,6409],Grids:[2664,6409],Drift:[1,14],DriftSpeed:[0,2.599],Depth:[0,40],MaxDepth:[0,40],Visibility:[0,40],NoShellChecked:[0,2000],NoShellDiscarded:[0,1000]},FT={};
+[...Object.values(F).flat(),...SPF].forEach(f=>FT[f[0]]=f[2]);
+const bad=(k,v)=>{if(v===''||v==null)return false;if(k=='TotalResearch')return +v<0;const t=FT[k],R=RANGE[k];if(t!='num')return false;if(isNaN(+v))return true;return !!R&&(+v<R[0]||+v>R[1])};
+function issues(rs){let n=0;rs.forEach(r=>{Object.keys(r.h).forEach(k=>{if(bad(k,r.h[k]))n++});if(r.type!='sp'&&GK[r.type])n+=geo(r.h,GK[r.type]).msg.length;
+(r.d||[]).forEach((d,i,a)=>{SPF.forEach(f=>{if(bad(f[0],d[f[0]]))n++});n+=geo(d,GK.sp).msg.length+d.M.concat(d.A).filter(v=>v>SPMAX).length;if(a.some((e,j)=>j<i&&e.n==d.n))n++})});return n}
+const GEO=[[4748,"Shoonta",19,40,50,120,10,20],[4749,"Shoonta",19,40,50,120,20,29.99],[4750,"Red Hill",19,40,50,120,30,39.99],[4651,"Mandora",19,30,40,120,40,49.99],[4652,"3 Sand Hills",19,30,39.99,120,50,"Infinity"],[4553,"25-35 Mile",19,20,29.99,121,0,9.99],[4554,"25-35 Mile",19,20,29.99,121,10,19.99],[4453,"15-24 Mile Outside",19,10,19.99,121,0,9.99],[4454,"15-24 Mile Outside",19,10,19.99,121,10,19.99],[4454,"15-24 Mile",19,10,19.99,121,10,19.99],[4454,"5-14 Mile",19,10,19.99,121,10,19.99],[4455,"15-24 Mile",19,10,19.99,121,20,29.99],[4455,"5-14 Mile",19,10,19.99,121,20,29.99],[4353,"15-24 Mile Outside",19,0,9.99,121,0,9.99],[4353,"Compass Rose",19,0,9.99,121,0,9.99],[4354,"15-24 Mile Outside",19,0,9.99,121,10,19.99],[4354,"5-14 Mile",19,0,9.99,121,10,19.99],[4355,"5-14 Mile",19,0,9.99,121,20,29.99],[4253,"Compass Rose",18,50,59.99,121,0,9.99],[4255,"5-14 Mile",18,50,59.99,121,20,29.99],[4255,"Sand Point",18,50,59.99,121,20,29.99],[4155,"Cape Bossut",18,40,49.99,121,20,29.99],[4155,"Sand Point",18,40,49.99,121,20,29.99],[4256,"Sand Point",18,50,59.99,121,30,39.99],[4156,"Cape Bossut",18,40,49.99,121,30,39.99],[4056,"False Cape Bossut",18,30,39.99,121,30,39.99],[4057,"False Cape Bossut",18,50,59.99,121,40,49.99],[3658,"Gantheaume Point",17,50,59.99,121,50,59.99],[3060,"Lacepedes",16,50,59.99,122,10,19.99],[2959,"Hama Patch",16,40,49.99,122,0,9.99]]; // grid_patch_lookup: grid, patch, latDeg, latMin min/max, longDeg, longMin min/max
+const ALIAS={'25-32 Mile':'25-35 Mile','35 Mile':'25-35 Mile'},SPMAX=75,LKP=new Set(GEO.map(g=>g[1]));
+const normP=p=>{p=String(p||'').replace(/\(.*?\)/g,'').trim();return ALIAS[p]||p},has=v=>v!==undefined&&v!==null&&v!==''&&!isNaN(+v);
+const GK={d2:['Grid','Patch','LatDStart','LatMStart','LongDStart','LongMStart'],lf:['Grids','Patch','LatDegrees','LatMinutes','LongDegrees','LongMinutes'],sp:['GridNo','Patch','LatDegrees','LatMinutes','LongDegrees','LongMinutes']};
+function geo(o,K){const[kg,kp,ka,km,kl,kn]=K,res={msg:[],bad:[]},g=has(o[kg])?+o[kg]:null,p=normP(o[kp]),rows=g==null?[]:GEO.filter(x=>x[0]==g);
+if(g!=null&&p&&LKP.has(p)&&!rows.some(x=>x[1]==p)){res.msg.push(rows.length?`Grid ${g} is not in ${p} (listed under ${[...new Set(rows.map(x=>x[1]))].join(', ')})`:`Grid ${g} is not listed for ${p}`);res.bad.push(kg,kp)}
+if(rows.length&&[ka,km,kl,kn].every(k=>has(o[k]))){const a=+o[ka],b=+o[km],c=+o[kl],d=+o[kn];if(!rows.some(x=>x[2]==a&&b>=x[3]&&b<=x[4]&&x[5]==c&&d>=x[6]&&d<=x[7])){res.msg.push(`GPS is outside grid ${g}`);res.bad.push(ka,km,kl,kn)}}
+return res}
+function geoMark(root,o,K,sel){if(!root)return;const R=geo(o,K);K.forEach(k=>{const e=root.querySelector(sel(k));if(e)e.classList.toggle('bad',R.bad.includes(k)||bad(k,o[k]))});const m=root.querySelector('.geo');if(m){m.textContent=R.msg.length?'⚠ '+R.msg.join(' · '):'';m.hidden=!R.msg.length}}
+function markDup(r){if(r.type!='sp')return;const c={};r.d.forEach(d=>c[d.n]=(c[d.n]||0)+1);document.querySelectorAll('[data-dn]').forEach(e=>e.classList.toggle('bad',c[r.d[+e.dataset.dn].n]>1))}
+function geoAll(r){if(r.type=='sp')document.querySelectorAll('#spd details').forEach((e,i)=>geoMark(e,r.d[i],GK.sp,k=>`[data-s="${i}.${k}"]`));else if(GK[r.type])geoMark($('#app'),r.h,GK[r.type],k=>`[data-h="${k}"]`);markDup(r)}
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+const RATE=2.5,stgText=()=>S.persisted===true?'protected':S.persisted===false?'not guaranteed, export often':'checking';
+const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
+const S={recs:[],view:'home',cur:null,minus:0,undo:[],cfg:JSON.parse(localStorage.getItem(LS+'.cfg')||'null')||{device:'IPAD-'+uid().slice(0,4).toUpperCase(),trip:'',dark:1,last:''}};
+const cfgSave=()=>{try{localStorage.setItem(LS+'.cfg',JSON.stringify(S.cfg))}catch(e){}};
+const cur=()=>S.recs.find(x=>x.id==S.cur);
+/* storage: IndexedDB (main) + localStorage (second copy) */
+const idb=()=>new Promise((ok,no)=>{const q=indexedDB.open(DB,1);q.onupgradeneeded=()=>q.result.createObjectStore('r',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+let tm;const dirty=new Set();
+function touch(r){r.updated=new Date().toISOString();dirty.add(r);clearTimeout(tm);tm=setTimeout(flush,500)}
+async function flush(){clearTimeout(tm);const rs=[...dirty];dirty.clear();let a=0,b=0;
+try{const d=await idb();await new Promise((ok,no)=>{const t=d.transaction('r','readwrite');rs.forEach(r=>t.objectStore('r').put(r));t.oncomplete=ok;t.onerror=()=>no(t.error)});a=1}catch(e){}
+try{localStorage.setItem(LS,JSON.stringify(S.recs));b=1}catch(e){}
+$('#warn').hidden=!!(a||b);pill()}
+async function del(id){try{const d=await idb();await new Promise(ok=>{const t=d.transaction('r','readwrite');t.objectStore('r').delete(id);t.oncomplete=t.onerror=ok})}catch(e){}try{localStorage.setItem(LS,JSON.stringify(S.recs))}catch(e){}}
+async function load(){let a=[];try{const d=await idb();a=await new Promise((ok,no)=>{const q=d.transaction('r').objectStore('r').getAll();q.onsuccess=()=>ok(q.result);q.onerror=no})}catch(e){}
+try{const l=JSON.parse(localStorage.getItem(LS)||'[]'),ids=new Set(a.map(x=>x.id));l.forEach(x=>{if(!ids.has(x.id))a.push(x)})}catch(e){}S.recs=a}
+function pill(){const L=S.recs.filter(r=>(r.updated||r.created)>S.cfg.last),un=L.length,p=$('#pill');if(!p)return;
+let age=0;if(un)age=(Date.now()-new Date(L.reduce((a,r)=>r.created<a?r.created:a,L[0].created)))/36e5;
+const t=age<1?Math.max(1,Math.round(age*60))+' min':Math.floor(age)+' h '+Math.round((age%1)*60)+' min';
+p.textContent=un?`${un} not exported · ${t}`:'All exported';p.className='pill '+(!un?'ok':(age>=4||un>=10)?'rd':(age>=2||un>=5)?'am':'ok')}
+const markEx=ts=>{S.cfg.last=ts;cfgSave();pill();if(S.view=='home')render()};
+/* records */
+function mk(type){const prev=S.recs.filter(r=>r.type==type&&r.trip==S.cfg.trip).sort((a,b)=>a.created<b.created?-1:1).pop();
+const r={id:uid(),type,trip:S.cfg.trip,device:S.cfg.device,created:new Date().toISOString(),h:{Date:new Date().toLocaleDateString('en-CA')},c:{}};
+if(prev){CARRY.forEach(k=>{if(prev.h[k]!=null)r.h[k]=prev.h[k]});const n=parseInt(prev.h.Drift);if(!isNaN(n))r.h.Drift=n+1}
+if(type=='sp'&&!r.h.DataType)r.h.DataType='Research';
+if(type=='lf'&&!r.h.Type)r.h.Type='Research';
+if(type=='sp')r.d=[];
+S.recs.push(r);touch(r);S.cur=r.id;S.view='edit';S.undo=[];render()}
+const d2t=r=>sum(Object.values(r.c).flat());
+function calc(r){const g=d2t(r),lb=parseFloat(r.h.TotalLiviesBoard)||0,any=g||r.h.TotalLiviesBoard,res=g-lb;r.h.TotalResearch=any?res:'';r.h.TotalValue=any?Math.round(Math.max(0,res)*RATE*100)/100:''}
+function updCalc(r){calc(r);const a=$('#calc-TotalResearch'),b=$('#calc-TotalValue');if(a){a.value=r.h.TotalResearch;a.classList.toggle('bad',bad('TotalResearch',r.h.TotalResearch))}if(b)b.value=r.h.TotalValue===''?'':'$'+r.h.TotalValue.toFixed(2)}
+const lft=r=>Object.values(r.c).reduce((a,v)=>[a[0]+sum(v.slice(0,2)),a[1]+sum(v.slice(2))],[0,0]);
+const ltr=k=>{const s=parseInt(k);return !isNaN(s)&&s>=120&&s<=165&&/-/.test(k)?`<b class=lt>${String.fromCharCode(65+(s-120)/5)}</b> `:''};
+/* views */
+function home(){const L=S.recs.filter(r=>r.trip==S.cfg.trip).sort((a,b)=>a.created<b.created?1:-1),nb=issues(L);
+return `${S.pend?`<div class=card><p class=wl>The iPad blocked the share sheet. Tap the button to try again.</p><button class="b go" data-act=pend>Ready to save: tap here</button></div>`:''}<div class=card><label>Trip name<input data-cfg=trip value="${esc(S.cfg.trip)}" placeholder="e.g. Dec 2026 neap 3"></label><label>iPad name (stamped on every record)<input data-cfg=device value="${esc(S.cfg.device)}"></label>
+<div class=row><button class=b data-new=d2>+ Stock Drift</button><button class=b data-new=lf>+ Length Frequency</button><button class=b data-new=sp>+ Spat</button></div></div>
+<div class=card><div class=row><button class="b go" data-act=export>Export whole trip (.zip)</button><button class=b data-act=backup>Full backup (JSON)</button><label class=b>Restore<input type=file accept=.json hidden data-act=restore></label></div>
+${nb?`<p class=wl>⚠ ${nb} value(s) outside the Access limits (red boxes). Check before importing.</p>`:''}<small>Last export: ${S.cfg.last?new Date(S.cfg.last).toLocaleString():'never'} · Storage: <span id=stg>${stgText()}</span></small><br><small>The zip holds one CSV per table plus a JSON copy of the trip. Only the trip named above is exported.</small></div>
+${L.map(r=>`<div class=card><div class=row><b style="flex:1">${T[r.type]}${r.h.Drift?' · drift '+esc(r.h.Drift):''} · ${esc(r.h.Date)}</b><span class=mut>${r.type=='d2'?d2t(r)+' oysters':r.type=='lf'?lft(r).reduce((a,b)=>a+b)+' oysters':''}</span><button class=b data-open="${r.id}">Open</button><button class=b data-del="${r.id}">Delete</button></div></div>`).join('')||'<p class=mut>No records for this trip yet.</p>'}
+<div class=card><small>Device ID ${esc(S.cfg.device)} · ${VERSION}</small> <button class=b data-act=check>Check for updates</button></div>`}
+const opt=(o,v)=>{const c=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?c+' · '+o[1]:o;return `<option value="${esc(c)}"${v==c?' selected':''}>${esc(l)}</option>`};
+const fld=(at,l,t,v,k)=>t=='calc'?`<label>${l}<input readonly id=calc-${k}${bad(k,v)?' class=bad':''} value="${esc(v)}"></label>`:t=='chk'?`<label class=ck><input type=checkbox ${at}${v?' checked':''}> ${l}</label>`:t&&t[1]==':'?(t[0]=='s'?`<label>${l}<select ${at}><option></option>${LISTS[t.slice(2)].map(o=>opt(o,v)).join('')}</select></label>`:`<label>${l}<input ${at} list=dl-${t.slice(2)} value="${esc(v)}"></label>`):`<label>${l}<input ${at} type=${t=='date'||t=='time'?t:'text'} ${t=='num'?'inputmode=decimal':''}${bad(k,v)?' class=bad':''} value="${esc(v)}"></label>`;
+const hdr=r=>`<div class=card><div class=grid>${F[r.type].map(([k,l,t])=>fld('data-h="'+k+'"',l,t,r.h[k],k)).join('')}</div><p class="wl geo" hidden></p></div>`;
+const d2b=r=>`<div class=card><table class=t><tr><th>Size<th>Clean<th>Cliona<th>Total</tr>${D2C.map((k,i)=>{const v=r.c[k]||[];return `<tr><td>${ltr(k)}${k}<td><input data-c=${i} data-i=0 inputmode=numeric value="${v[0]??''}"><td><input data-c=${i} data-i=1 inputmode=numeric value="${v[1]??''}"><td id=t${i}>${sum(v)||''}</tr>`}).join('')}</table><p id=gt class=big>Grand total ${d2t(r)}</p></div>`;
+const lfb=r=>`<div class=bar><span id=lt class=big></span></div><div class=card><table class=t><tr><th><th>Size<th colspan=2>Livies<th colspan=2>Discards</tr><tr><th><th><th>Clean<th>Cliona<th>Clean<th>Cliona</tr>${LFC.map((k,i)=>{const v=r.c[k]||[];return `<tr><td>${ltr(k)}<td>${k}${[0,1,2,3].map(j=>`<td><input data-lf="${i}:${j}" inputmode=numeric value="${v[j]||''}">`).join('')}</tr>`}).join('')}</table></div>`;
+const sm=d=>`M ${d.M.length} · A ${d.A.length}`+(d.M.concat(d.A).some(v=>v>SPMAX)?` · ⚠ over ${SPMAX} mm`:''),chips=(d,i)=>['M','A'].map(s=>d[s].map((v,j)=>`<span class="chip ${s}${v>SPMAX?' bad':''}" data-rm="${i}:${s}:${j}">${s} ${v}</span>`).join('')).join('');
+const spb=r=>r.d.length?r.d.map((d,i)=>`<details class=card${S.open===i?' open':''}><summary>Drift <span class=dn>${d.n}</span> <small id=sm${i}>${sm(d)}</small></summary><div class=grid><label>Drift no<select data-s="${i}.n" data-dn=${i}>${Array.from({length:15},(_,x)=>`<option${d.n==x+1?' selected':''}>${x+1}</option>`).join('')}</select></label>${SPF.map(([k,l,t])=>fld(`data-s="${i}.${k}"`,l,t,d[k],k)).join('')}</div><p class="wl geo" hidden></p><div class=row><input id=sz${i} inputmode=decimal placeholder="spat size (mm, max 75)" style="flex:1"><button class="b m" data-sz="${i}:M">M</button><button class="b a" data-sz="${i}:A">A</button></div><div id=ch${i} class=chips>${chips(d,i)}</div><small>Maxima: measure all. Albina: first 20 only. Tap a chip to remove it.</small><div class=row><button class=b data-rmd="${i}">Remove drift</button></div></details>`).join(''):'<p class=mut>No drifts yet. Tap + Add Drift.</p>';
+const BODY={d2:d2b,lf:lfb,sp:r=>`<div class=row><button class="b go" data-act=adddrift>+ Add Drift</button></div><div id=spd>${spb(r)}</div>`};
+function edit(){const r=cur();if(!r){S.view='home';return home()}return `<div class=row><button class=b data-act=home>← Trip</button><b>${T[r.type]}</b></div>`+hdr(r)+BODY[r.type](r)}
+function updLF(r){const[a,b]=lft(r),e=$('#lt');if(e)e.textContent=`Livies ${a} · Discards ${b} · Total ${a+b}`}
+function render(){document.documentElement.dataset.th=S.cfg.dark?'d':'l';$('#app').innerHTML=S.view=='edit'?edit():home();pill();const r=cur();if(S.view=='edit'&&r&&r.type=='lf')updLF(r);if(S.view=='edit'&&r&&r.type=='d2')updCalc(r);if(S.view=='edit'&&r)geoAll(r);scrollTo(0,0)}
+/* export */
+const q=v=>{v=v==null?'':String(v);return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const csv=(h,rows)=>[h,...rows].map(r=>r.map(q).join(',')).join('\r\n')+'\r\n';
+function tables(rs){const BH=['AppID','Trip','DeviceID','TimestampUTC','TimeLocal'],base=r=>[r.id,r.trip,r.device,r.created,new Date(r.created).toLocaleString('sv-SE')],cv=(v,f,d)=>f[2]=='chk'?(v?-1:0):f[2]=='time'&&v?(d?d+' ':'')+v:v,o=[];
+const rows=(L,K,fn)=>L.flatMap(r=>K.map(k=>[r.id,k,...fn(r.c[k]||[])]));
+const hd=(n,L,K)=>o.push([n+'.csv',csv([...BH,...K.map(f=>f[0])],L.map(r=>[...base(r),...K.map(f=>cv(r.h[f[0]],f,r.h.Date))]))]);
+const cnt=(n,L,K,fn)=>o.push([n+'.csv',csv(['AppID','SizeClass','Clean','Cliona'],rows(L,K,fn))]);
+for(const t of ['d2','lf','sp']){const L=rs.filter(r=>r.type==t);if(!L.length)continue;
+if(t=='d2'){L.forEach(calc);hd('tblPearlOysterLengthFreqPopHeader',L,F.d2);o.push(['tblPearlOysterLengthFreqPopulationTally.csv',csv(['AppID','SizeClass','Clean','Cliona','Tally'],rows(L,D2C,v=>[v[0]||0,v[1]||0,(v[0]||0)+(v[1]||0)]))])}
+if(t=='lf'){hd('TblPearlOysterLengthFreqNew',L,F.lf);cnt('TblPearlOysterLengthFreqLivies',L,LFC,v=>[v[0]||0,v[1]||0]);cnt('TblPearlOysterLengthFreqDiscards',L,LFC,v=>[v[2]||0,v[3]||0])}
+if(t=='sp'){const used=d=>d.M.length||d.A.length||SPF.some(f=>d[f[0]]),D=L.flatMap(r=>r.d.filter(used).map(d=>({r,d,key:r.id+'-'+d.n})));
+o.push(['tblPBSData.csv',csv(['PiggyKey',...BH,...F.sp.map(f=>f[0]),'DriftNo'],D.map(({r,d,key})=>[key,...base(r),...F.sp.map(f=>r.h[f[0]]),d.n]))]);
+o.push(['tblPBSpatPosition.csv',csv(['PiggyKey','DriftNo',...SPF.map(f=>f[0])],D.map(({d,key})=>[key,d.n,...SPF.map(f=>cv(d[f[0]],f))]))]);
+o.push(['tblPBSMaxSpatLength.csv',csv(['PiggyKey','MaximaLength'],D.flatMap(x=>x.d.M.map(v=>[x.key,v])))]);
+o.push(['tblPBSAlbSpatLength.csv',csv(['PiggyKey','AlbinaLength'],D.flatMap(x=>x.d.A.map(v=>[x.key,v])))])}}
+return o}
+const CT=new Uint32Array(256).map((_,n)=>{for(let k=0;k<8;k++)n=n&1?3988292384^n>>>1:n>>>1;return n>>>0});
+const crc=u=>{let c=-1;for(const b of u)c=CT[(c^b)&255]^c>>>8;return(c^-1)>>>0};
+function zip(files){const e=new TextEncoder(),parts=[],cd=[],d=new Date(),dt=(d.getFullYear()-1980<<9)|(d.getMonth()+1<<5)|d.getDate(),tt=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);let off=0;
+for(const[name,text]of files){const n=e.encode(name),u=e.encode(text),c=crc(u),l=new DataView(new ArrayBuffer(30)),h=new DataView(new ArrayBuffer(46));
+l.setUint32(0,0x04034b50,true);l.setUint16(4,20,true);l.setUint16(6,0x800,true);l.setUint16(10,tt,true);l.setUint16(12,dt,true);l.setUint32(14,c,true);l.setUint32(18,u.length,true);l.setUint32(22,u.length,true);l.setUint16(26,n.length,true);
+h.setUint32(0,0x02014b50,true);h.setUint16(4,20,true);h.setUint16(6,20,true);h.setUint16(8,0x800,true);h.setUint16(12,tt,true);h.setUint16(14,dt,true);h.setUint32(16,c,true);h.setUint32(20,u.length,true);h.setUint32(24,u.length,true);h.setUint16(28,n.length,true);h.setUint32(42,off,true);
+parts.push(l.buffer,n,u);cd.push(h.buffer,n);off+=30+n.length+u.length}
+const cs=cd.reduce((a,b)=>a+b.byteLength,0),z=new DataView(new ArrayBuffer(22));
+z.setUint32(0,0x06054b50,true);z.setUint16(8,files.length,true);z.setUint16(10,files.length,true);z.setUint32(12,cs,true);z.setUint32(16,off,true);
+return new Blob([...parts,...cd,z.buffer],{type:'application/zip'})}
+async function out(blob,name,ts0){const ts=ts0||new Date().toISOString(),f=new File([blob],name,{type:blob.type});
+if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});S.pend=null;markEx(ts);return true}catch(e){if(e.name=='AbortError')return false;S.pend=[blob,name,ts];render();return false}}
+const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();markEx(ts);return true}
+const stamp=()=>new Date().toISOString().slice(0,16).replace(/[-:T]/g,'');
+const sane=s=>(s||'untitled').replace(/[^\w-]+/g,'_');
+/* events */
+document.addEventListener('input',e=>{const t=e.target,r=cur(),D=t.dataset;
+if(D.cfg){S.cfg[D.cfg]=t.value;cfgSave();return}if(!r)return;
+const v=t.type=='checkbox'?t.checked:t.value;
+if(D.h){r.h[D.h]=v;t.classList.toggle('bad',bad(D.h,v));if(D.h=='TotalLiviesBoard')updCalc(r);if(GK[r.type]&&GK[r.type].includes(D.h))geoMark($('#app'),r.h,GK[r.type],k=>`[data-h="${k}"]`)}
+else if(D.c!=null){const k=D2C[+D.c],a=r.c[k]=r.c[k]||[0,0];a[+D.i]=+t.value||0;$('#t'+D.c).textContent=sum(a)||'';$('#gt').textContent='Grand total '+d2t(r);updCalc(r)}
+else if(D.lf){const[i,j]=D.lf.split(':').map(Number),k=LFC[i],a=r.c[k]=r.c[k]||[0,0,0,0];a[j]=Math.max(0,parseInt(t.value)||0);updLF(r)}
+else if(D.s){const[i,k]=D.s.split('.');r.d[i][k]=k=='n'?+v:v;if(k=='n'){const e=t.closest('details').querySelector('.dn');if(e)e.textContent=v;markDup(r)}else{t.classList.toggle('bad',bad(k,v));if(GK.sp.includes(k))geoMark(t.closest('details'),r.d[i],GK.sp,k2=>`[data-s="${i}.${k2}"]`)}}else return;
+touch(r)});
+document.addEventListener('change',async e=>{const t=e.target;if(t.dataset.act=='restore'&&t.files[0]){try{const a=JSON.parse(await t.files[0].text()),ids=new Set(S.recs.map(r=>r.id));let n=0;a.forEach(r=>{if(r.id&&!ids.has(r.id)){S.recs.push(r);dirty.add(r);n++}});await flush();alert(n+' records added');render()}catch(x){alert('Could not read that file')}}});
+document.addEventListener('click',async e=>{const b=e.target.closest('button,[data-rm]');if(!b)return;const D=b.dataset,r=cur();
+if(D.new)return mk(D.new);
+if(D.open){S.open=null;S.cur=D.open;S.view='edit';S.undo=[];return render()}
+if(D.del){if(D.arm&&Date.now()-D.arm>700){S.recs=S.recs.filter(x=>x.id!=D.del);await del(D.del);return render()}
+if(!D.arm){b.dataset.arm=Date.now();b.textContent='Yes, delete';b.classList.add('red');setTimeout(()=>{delete b.dataset.arm;b.textContent='Delete';b.classList.remove('red')},3500)}return}
+if(D.rmd&&r){if(D.arm&&Date.now()-D.arm>700){r.d.splice(+D.rmd,1);touch(r);$('#spd').innerHTML=spb(r);geoAll(r);return}
+if(!D.arm){b.dataset.arm=Date.now();b.textContent='Yes, remove';b.classList.add('red');setTimeout(()=>{delete b.dataset.arm;b.textContent='Remove drift';b.classList.remove('red')},3500)}return}
+if(D.sz&&r){const[i,s]=D.sz.split(':'),inp=$('#sz'+i),v=parseFloat(inp.value),d=r.d[i];if(!(v>0))return inp.focus();if(s=='A'&&d.A.length>=20){$('#sm'+i).textContent='A list full (20)';return}
+d[s].push(v);inp.value='';inp.focus();touch(r);$('#ch'+i).innerHTML=chips(d,i);$('#sm'+i).textContent=sm(d);return}
+if(D.rm&&r){const[i,s,j]=D.rm.split(':'),d=r.d[i];d[s].splice(+j,1);touch(r);$('#ch'+i).innerHTML=chips(d,i);$('#sm'+i).textContent=sm(d);return}
+switch(D.act){
+case'adddrift':{if(!r)return;const mx=Math.max(0,...r.d.map(d=>+d.n||0));r.d.push({n:Math.min(15,mx+1),M:[],A:[]});S.open=r.d.length-1;touch(r);$('#spd').innerHTML=spb(r);geoAll(r);$('#spd').lastElementChild.scrollIntoView({behavior:'smooth',block:'start'});return}
+case'pend':{if(!S.pend)return;const[bl,nm,ts]=S.pend;await out(bl,nm,ts);return}
+case'home':await flush();S.view='home';return render();
+case'theme':S.cfg.dark=S.cfg.dark?0:1;cfgSave();return render();
+case'reload':return location.reload();
+case'check':b.textContent='Checking…';if(window.reg)reg.update();return setTimeout(()=>b.textContent='Check for updates',3000);
+case'backup':{const rs=S.recs.filter(x=>x.trip==S.cfg.trip);if(await out(new Blob([JSON.stringify(rs)],{type:'application/json'}),`oyster_backup_${sane(S.cfg.trip)}_${stamp()}.json`)){0}return}
+case'export':{const rs=S.recs.filter(x=>x.trip==S.cfg.trip);if(!rs.length)return alert('Nothing to export for this trip');
+const f=[...tables(rs),['trip_backup.json',JSON.stringify(rs)]];if(await out(zip(f),`oyster_trip_${sane(S.cfg.trip)}_${stamp()}.zip`)){0}return}}});
+addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+if('serviceWorker'in navigator){const had=navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(g=>window.reg=g).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)$('#upd').hidden=false})}
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(v=>{S.persisted=v;const e=$('#stg');if(e)e.textContent=stgText()}).catch(()=>{});
+setInterval(pill,60000);
+document.body.insertAdjacentHTML('beforeend',['recorder','patch'].map(n=>`<datalist id=dl-${n}>${LISTS[n].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`).join(''));
+load().then(render);
+</script></body></html>
