@@ -1,7 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pearl Oyster Logger">
-<title>Pearl Oyster Logger</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="PearlLog">
+<title>PearlLog</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="apple-touch-icon.png">
 <style>
 :root{--bg:#10161c;--fg:#e8eef3;--card:#18212a;--bd:#2b3946;--ac:#2fb36b;--am:#e0a020;--rd:#d9473f;--mut:#8da0b0}
 [data-th=l]{--bg:#f3f5f7;--fg:#14202a;--card:#fff;--bd:#c9d3dc;--mut:#5b6b78}
@@ -33,10 +34,10 @@ summary{font-size:19px;font-weight:700;padding:6px 0}
 .bad{border-color:var(--rd)!important;background:#4a1d1d!important}.wl{color:var(--am);font-weight:700}
 </style></head><body>
 <div id=warn hidden>Storage failed on this iPad. Export now.</div>
-<header><b>Pearl Oyster Logger</b><span id=pill class=pill></span><button id=upd class="b go" hidden data-act=reload>Update downloaded · tap to restart</button><button class=b data-act=theme>◐</button></header>
+<header><svg width=30 height=30 viewBox="0 0 120 120" aria-hidden="true" style="flex:none"><defs><clipPath id=hs><path d="M22 82 L14 88 L20 96 L92 98 Q106 98 107 84 C108 54 94 24 62 20 C36 18 14 36 14 62 C14 72 18 78 22 82 Z"/></clipPath></defs><rect width=120 height=120 rx=26 fill="#0F2E44"/><path d="M22 82 L14 88 L20 96 L92 98 Q106 98 107 84 C108 54 94 24 62 20 C36 18 14 36 14 62 C14 72 18 78 22 82 Z" fill="#F3F1EE"/><g clip-path="url(#hs)"><circle cx=84 cy=40 r=22 fill="#CFE3F5"/><circle cx=96 cy=68 r=14 fill="#E3DCF3"/><circle cx=66 cy=50 r=15 fill="#F5D9E6"/><circle cx=52 cy=34 r=11 fill="#D5F0E4"/></g><circle cx=58 cy=68 r=13 fill="#FBF6E9" stroke="#B9AE96" stroke-width=2 /></svg><b>PearlLog</b><span id=pill class=pill></span><button id=upd class="b go" hidden data-act=reload>Update downloaded · tap to restart</button><button class=b data-act=theme>◐</button></header>
 <main id=app></main>
 <script>
-const VERSION='oyster-logger-v12',DB='oysterLogger',LS='oysterLogger.v1';
+const VERSION='oyster-logger-v13',DB='oysterLogger',LS='oysterLogger.v1';
 const LISTS={ /* from the Access dropdowns */
 vessel:['Nalena Bay','Clare II','Parmelia K','Marilynne','Odin','Sophia'],
 recorder:['J. Brown','K. Hogan West','L. Rudd','M. Vaisey'],
